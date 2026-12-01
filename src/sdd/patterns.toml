@@ -1,0 +1,21 @@
+# SDD built-in detection patterns. Backslashes are literal in TOML single-quoted strings.
+# Validators (email syntax, Hungarian TAJ checksum, calendar date) remain in Python.
+
+[patterns]
+email = '(?<![\w@.+-])[A-Za-z0-9_%+-]+(?:\.[A-Za-z0-9_%+-]+)*@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}(?![\w@.-])'
+taj = '(?<!\w)(?:[0-9]{9}|[0-9]{3}([ -])[0-9]{3}\1[0-9]{3})(?!\w)'
+date = '(?<!\w)(?:[0-9]{4}[-./][0-9]{1,2}[-./][0-9]{1,2}|[0-9]{1,2}[-./][0-9]{1,2}[-./][0-9]{4})(?!\w)'
+dob_context = '(?i)(?:date\s+of\s+birth|birth\s*date|\bdob\b|born\s+on|születési\s+(?:dátum|idő)|született|szül\.?\s*idő)'
+taj_context = '(?i)(?:\btaj(?:[ _-]*(?:szám|number|no|id))?\b|társadalombiztosítási\s+azonosító\s+jel|\btb[ _-]*azonosító\b|hungarian\s+social\s+security\s+number|\bhssn\b)'
+dob_header = '(?i)^(?:dob|date[ _-]*of[ _-]*birth|birth[ _-]*date|születési[ _-]*(?:dátum|idő))$'
+taj_header = '(?i)^(?:taj(?:[ _-]*(?:szám|number|no|id))?|társadalombiztosítási[ _-]*azonosító[ _-]*jel)$'
+phone_numeric_measurement = '[+-]?(?:(?:[0-9]+\.[0-9]*|\.[0-9]+)(?:[eE][+-]?[0-9]+)?|[0-9]+[eE][+-]?[0-9]+)'
+phone_field = '(?i)(?:^|[^a-z])(?:phone|telephone|tel|mobile|cellphone|contact[ _-]*number|telefonszám|telefon|mobil)(?:$|[^a-z])'
+phone_label = '(?i)\b(?:phone|telephone|mobile|tel|telefon|telefonszám|mobil)\s*[:=]'
+person_column = '(?i)^(?:patient[ _-]*name|full[ _-]*name|person[ _-]*name|first[ _-]*name|last[ _-]*name|given[ _-]*name|family[ _-]*name|surname|name|név|beteg[ _-]*neve|páciens[ _-]*neve)$'
+
+[dates]
+formats = [
+    '%Y-%m-%d', '%Y.%m.%d', '%Y/%m/%d',
+    '%d-%m-%Y', '%d.%m.%Y', '%d/%m/%Y',
+]

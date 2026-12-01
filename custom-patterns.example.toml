@@ -1,0 +1,6 @@
+# Sample only; synthetic identifiers.
+[[rules]]
+id = "lab_id"
+description = "Synthetic laboratory sample identifier"
+pattern = '\bLAB-[0-9]{4}-[0-9]{6}\b'
+enabled = true

@@ -221,3 +221,47 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# SDD - Sensitive Data Discovery
+# Generated package version (setuptools-scm)
+/src/sdd/_version.py
+
+# Scan reports (may contain sensitive information)
+findings.csv
+errors.csv
+
+# Default and local scan output directories
+scan-results/
+scan_results/
+sdd-results/
+sdd_results/
+
+# Temporary worker spool files
+.spool/
+
+# Local datasets and test inputs
+test-data/
+test_data/
+local-data/
+local_data/
+
+# Local temporary files
+tmp/
+temp/
+
+# Additional virtual environments
+.venv-*/
+.venv*/
+
+# Local configuration and credentials
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor settings
+.vscode/
+.idea/

@@ -1,0 +1,61 @@
+[build-system]
+requires = ["setuptools>=77", "setuptools-scm>=8", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sensitive-data-discovery"
+dynamic = ["version"]
+description = "Read-only, sample-based personal identifier discovery for Linux"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "HCEMM Scientific Computing ACF" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+]
+dependencies = [
+    "phonenumbers>=8,<10",
+    "email-validator>=2,<3",
+    "pypdf>=5,<8",
+    "openpyxl>=3.1,<4",
+    "xlrd>=2,<3",
+    "Pillow>=9,<12",
+    "spacy>=3.8,<3.9",
+    "regex>=2024.11.6",
+    "tomli>=2,<3; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[project.scripts]
+sdd = "sdd.cli:main"
+
+[project.urls]
+Repository = "https://github.com/HCEMM/SDD"
+Issues = "https://github.com/HCEMM/SDD/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+sdd = ["patterns.toml"]
+
+[tool.setuptools_scm]
+version_file = "src/sdd/_version.py"
+fallback_version = "0.0.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
