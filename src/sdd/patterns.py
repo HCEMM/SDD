@@ -1,4 +1,5 @@
 """Load SDD's packaged patterns and optional trusted user regex rules.
+
 Custom rules are declarative only. No Python execution, plugin imports or
 arbitrary validation callbacks are accepted. Custom regex matching uses the
 third-party ``regex`` package's per-search timeout to limit ReDoS exposure.
@@ -7,6 +8,7 @@ third-party ``regex`` package's per-search timeout to limit ReDoS exposure.
 from dataclasses import dataclass
 from importlib import resources
 from pathlib import Path
+import os
 import re
 
 try:
@@ -60,7 +62,7 @@ def load_builtin():
     return compiled, tuple(formats)
 
 
-def load_custom(path):
+def _load_custom_one(path):
     """Validate file and return enabled custom rules for one worker process.
 
     ``path=None`` means no additional rules. Invalid configuration aborts a
@@ -145,3 +147,41 @@ def custom_matches(text, rules):
                 )
         except TimeoutError as exc:
             raise RuntimeError(f"CUSTOM_REGEX_TIMEOUT:{rule.id}") from exc
+
+
+def user_patterns_path():
+    """Return the optional user-level pattern file, respecting XDG_CONFIG_HOME."""
+    return (Path(os.environ.get("XDG_CONFIG_HOME", str(Path.home() / ".config")))
+            / "sdd" / "patterns.toml")
+
+
+def load_custom(path=None):
+    """Merge user-level and explicit custom patterns, rejecting duplicate rule IDs.
+
+    Packaged rules are handled separately by load_builtin(). Missing user-level
+    config is allowed; an explicitly requested missing file is an error.
+    """
+    default_path = user_patterns_path()
+    sources = []
+    if default_path.exists() or default_path.is_symlink():
+        sources.append(default_path)
+    if path is not None:
+        requested = Path(path).expanduser()
+        if not any(requested.absolute() == src.absolute() for src in sources):
+            sources.append(requested)
+
+    combined = []
+    seen_ids = set()
+    for source in sources:
+        rules = _load_custom_one(source)
+        for rule in rules:
+            if rule.id in seen_ids:
+                raise ValueError(f"duplicate custom pattern ID across files: {rule.id}")
+            seen_ids.add(rule.id)
+        combined.extend(rules)
+
+    if len(combined) > MAX_CUSTOM_RULES:
+        raise ValueError(
+            f"At most {MAX_CUSTOM_RULES} custom rules are supported across all files"
+        )
+    return tuple(combined)

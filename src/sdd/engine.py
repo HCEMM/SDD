@@ -68,7 +68,8 @@ def date_valid(v):
 SHOW_VALUES = False  # Raw values require explicit --show-values option.
 ENABLED_DETECTORS = frozenset({'email','phone','taj','dob','person'})
 PHONE_REGION = 'HU'
-OCR_LANGUAGES = ('hun',)
+PHONE_COUNTRY = None
+OCR_LANGUAGES = ('eng',)
 OCR_MAX_PAGES = 1
 _CUSTOM_RULES = ()
 
@@ -156,8 +157,11 @@ def find_structured(text, header=''):
     for m in phonenumbers.PhoneNumberMatcher(text, PHONE_REGION) if phone_candidate else ():
         if not valid_phone_context(m.raw_string, text, m.start, header):
             continue
-        if phonenumbers.is_valid_number(m.number):
-            results.append(('PHONE', m.raw_string, m.start, m.end, 'libphonenumber', 'FORMAT_AND_CONTEXT_VALIDATED'))
+        if not phonenumbers.is_valid_number(m.number):
+            continue
+        if PHONE_COUNTRY and not phonenumbers.is_valid_number_for_region(m.number, PHONE_COUNTRY):
+            continue
+        results.append(('PHONE', m.raw_string, m.start, m.end, 'libphonenumber', 'FORMAT_AND_CONTEXT_VALIDATED'))
     # Deduplicate exact spans; priority for structured identifiers.
     return list({(x[0], x[2], x[3]): x for x in results}.values())
 
@@ -221,23 +225,36 @@ def path_is_in_ignored_tree(path, additional=()):
     return any(is_ignored_directory(part, additional) for part in path.parts[:-1])
 
 def find_names(text, nlp, structural, doc=None, field=""):
-    found = []
+    """Union PERSON detections across models; keep one hit per exact span.
+
+    For overlapping but nonidentical spans, preserve separate candidates rather
+    than incorrectly merging identities. OCR deduplication remains page scoped.
+    """
     if not text.strip() or 'person' not in ENABLED_DETECTORS:
-        return found
-    if doc is None:
-        doc = nlp(text)
-    for ent in doc.ents:
-        if ent.label_ not in ('PER', 'PERSON'):
+        return []
+    pipelines = nlp if isinstance(nlp, (list, tuple)) else ((nlp,) if nlp is not None else ())
+    merged = {}
+    for pipeline in pipelines:
+        model_name, component = pipeline if isinstance(pipeline, tuple) and len(pipeline) == 2 else (getattr(pipeline, 'meta', {}).get('name', 'unknown'), pipeline)
+        if component is None:
             continue
-        value = ent.text
-        if '@' in value or '\n' in value or '\r' in value or '\t' in value or any(c.isdigit() for c in value):
-            continue
-        if not plausible_person(value, field):
-            continue
-        if any(ent.start_char < x[3] and x[2] < ent.end_char for x in structural):
-            continue
-        found.append(('PERSON', value, ent.start_char, ent.end_char, 'spaCy NER', 'NER_PREDICTION'))
-    return found
+        current_doc = doc if doc is not None and len(pipelines) == 1 else component(text)
+        for ent in current_doc.ents:
+            if ent.label_ not in ('PER', 'PERSON'):
+                continue
+            value = ent.text
+            if '@' in value or any(c in value for c in '\n\r\t') or any(c.isdigit() for c in value):
+                continue
+            if not plausible_person(value, field):
+                continue
+            if any(ent.start_char < x[3] and x[2] < ent.end_char for x in structural):
+                continue
+            key = (ent.start_char, ent.end_char, value)
+            merged.setdefault(key, set()).add(model_name)
+    return [
+        ('PERSON', value, start, end, 'spaCy NER:' + ','.join(sorted(names)), 'NER_PREDICTION')
+        for (start, end, value), names in merged.items()
+    ]
 
 def scan_text(text, nlp, allow_ner, header='', record='', field='', offset_type='TEXT', doc=None, mask_output=True):
     structured = find_structured(text, header)
@@ -344,26 +361,34 @@ class UnsupportedBinaryContent(UnsupportedReader):
     """Decompressed data is binary; do not classify as a text scan."""
     pass
 
-def init_worker(ner_mode, file_timeout, ocr=True, model=None, detectors=None, show_values=False, chars=10000, ocr_languages=("hun",), ocr_pages=1, phone_region="HU", custom_patterns=None):
-    global SHOW_VALUES, ENABLED_DETECTORS, MAX_SAMPLE_CHARS, OCR_LANGUAGES, OCR_MAX_PAGES, PHONE_REGION, _CUSTOM_RULES
+def init_worker(ner_mode, file_timeout, ocr=True, model=None, detectors=None,
+                show_values=False, chars=10000, ocr_languages=("eng",), ocr_pages=1,
+                phone_region="HU", custom_patterns=None, phone_country=None):
+    global SHOW_VALUES, ENABLED_DETECTORS, MAX_SAMPLE_CHARS, OCR_LANGUAGES
+    global OCR_MAX_PAGES, PHONE_REGION, PHONE_COUNTRY, _CUSTOM_RULES
+    global _WORKER_NLP, _WORKER_MODE, _WORKER_TIMEOUT, _WORKER_OCR
     SHOW_VALUES = show_values
     ENABLED_DETECTORS = frozenset(detectors or ())
     MAX_SAMPLE_CHARS = chars
     OCR_LANGUAGES = tuple(ocr_languages)
     OCR_MAX_PAGES = ocr_pages
     PHONE_REGION = phone_region
+    PHONE_COUNTRY = phone_country
     _CUSTOM_RULES = load_custom(custom_patterns)
-    global _WORKER_NLP, _WORKER_MODE, _WORKER_TIMEOUT, _WORKER_OCR
     _WORKER_OCR = ocr
     _WORKER_MODE = ner_mode
     _WORKER_TIMEOUT = file_timeout
+    _WORKER_NLP = []
     if ner_mode != 'off':
         import spacy
-        if not model:
-            raise RuntimeError('PERSON detection requires --model')
-        _WORKER_NLP = spacy.load(model)
-        if 'ner' not in _WORKER_NLP.pipe_names:
-            raise RuntimeError('Selected spaCy model has no NER component')
+        names = (model,) if isinstance(model, str) else tuple(model or ())
+        if not names:
+            raise RuntimeError('PERSON detection requires at least one spaCy model')
+        for name in names:
+            nlp = spacy.load(name)
+            if 'ner' not in nlp.pipe_names:
+                raise RuntimeError(f'Selected spaCy model {name!r} has no NER component')
+            _WORKER_NLP.append((name, nlp))
 
 def limited_text_lines(stream):
     """Read a bounded prefix, not a line of unbounded length."""

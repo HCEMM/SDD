@@ -1,0 +1,102 @@
+# SDD bundled language/model registry. Entries are not necessarily installed.
+# User additions belong in ~/.config/sdd/models.toml (no duplicate IDs/aliases).
+# spaCy official models use the latest version compatible with installed spaCy.
+# HuSpaCy uses its own downloader. OCR uses tessdata_fast main at install time.
+
+[languages.en]
+name = "English"
+aliases = ["english"]
+ocr = "eng"
+spacy = "en_core_web_sm"
+installer = "spacy"
+
+[languages.hu]
+name = "Hungarian"
+aliases = ["hungarian", "magyar"]
+ocr = "hun"
+spacy = "hu_core_news_lg"
+installer = "huspacy"
+
+[languages.de]
+name = "German"
+aliases = ["german", "deutsch"]
+ocr = "deu"
+spacy = "de_core_news_sm"
+installer = "spacy"
+
+[languages.fr]
+name = "French"
+aliases = ["french"]
+ocr = "fra"
+spacy = "fr_core_news_sm"
+installer = "spacy"
+
+[languages.es]
+name = "Spanish"
+aliases = ["spanish"]
+ocr = "spa"
+spacy = "es_core_news_sm"
+installer = "spacy"
+
+[languages.it]
+name = "Italian"
+aliases = ["italian"]
+ocr = "ita"
+spacy = "it_core_news_sm"
+installer = "spacy"
+
+[languages.pt]
+name = "Portuguese"
+aliases = ["portuguese"]
+ocr = "por"
+spacy = "pt_core_news_sm"
+installer = "spacy"
+
+[languages.nl]
+name = "Dutch"
+aliases = ["dutch"]
+ocr = "nld"
+spacy = "nl_core_news_sm"
+installer = "spacy"
+
+[languages.pl]
+name = "Polish"
+aliases = ["polish"]
+ocr = "pol"
+spacy = "pl_core_news_sm"
+installer = "spacy"
+
+[languages.ru]
+name = "Russian"
+aliases = ["russian"]
+ocr = "rus"
+spacy = "ru_core_news_sm"
+installer = "spacy"
+
+[languages.uk]
+name = "Ukrainian"
+aliases = ["ukrainian"]
+ocr = "ukr"
+spacy = "uk_core_news_sm"
+installer = "spacy"
+
+[languages.fa]
+name = "Persian"
+aliases = ["persian", "farsi"]
+ocr = "fas"
+spacy = ""
+installer = "none"
+
+[languages.ar]
+name = "Arabic"
+aliases = ["arabic"]
+ocr = "ara"
+spacy = ""
+installer = "none"
+
+[languages.tr]
+name = "Turkish"
+aliases = ["turkish"]
+ocr = "tur"
+spacy = ""
+installer = "none"

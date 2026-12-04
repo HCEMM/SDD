@@ -54,9 +54,10 @@ def test_cli_defaults():
 
     assert args.detectors == "email,phone,taj,dob,person"
     assert args.exclude_detectors == ""
-    assert args.model == "hu_core_news_lg"
+    assert args.model is None
+    assert args.language is None
     assert args.ocr is True
-    assert args.ocr_languages == "hun"
+    assert args.ocr_languages is None
     assert args.ocr_pages == 1
     assert args.sample_chars == 10000
     assert args.max_files == 0
@@ -110,7 +111,7 @@ def test_cli_only_two_reports(tmp_path):
         f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
     )
     assert {path.name for path in output.iterdir()} == {
-        "findings.csv", "errors.csv"
+        "findings.csv", "errors.csv", "summary.json"
     }
 
     with (output / "findings.csv").open(encoding="utf-8", newline="") as f:
@@ -124,7 +125,7 @@ def test_cli_only_two_reports(tmp_path):
     assert SYNTHETIC_EMAIL not in (output / "findings.csv").read_text(encoding="utf-8")
     assert errors == []
 
-    summary = json.loads(proc.stdout)
+    summary = json.loads((output / "summary.json").read_text(encoding="utf-8"))
     assert summary["files_processed"] == 2
     assert summary["findings"] == 1
     assert summary["coverage_gaps"] is False

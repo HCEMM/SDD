@@ -51,7 +51,7 @@ package-dir = {"" = "src"}
 where = ["src"]
 
 [tool.setuptools.package-data]
-sdd = ["patterns.toml"]
+sdd = ["patterns.toml", "models.toml"]
 
 [tool.setuptools_scm]
 version_file = "src/sdd/_version.py"

@@ -12,6 +12,8 @@ import time
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from .models import ocr_environment
+
 IMAGE_EXTENSIONS = frozenset({'.png', '.jpg', '.jpeg', '.tif', '.tiff', '.bmp'})
 MAX_IMAGE_BYTES = 12 * 1024 * 1024
 MAX_PDF_BYTES = 20 * 1024 * 1024
@@ -37,6 +39,7 @@ def _run(argv, timeout):
             text=True,
             errors='replace',
             timeout=timeout,
+            env=ocr_environment(),
         ).stdout
     except subprocess.TimeoutExpired as ex:
         raise OCRError('OCR_COMMAND_TIMEOUT') from ex
@@ -65,7 +68,7 @@ def extract_ocr(
     path,
     max_pages=DEFAULT_PAGES,
     timeout=60,
-    languages=('hun',),
+    languages=('eng',),
     max_chars=DEFAULT_TEXT_CHARS,
 ):
     """Return ([(page_number, language, text), ...], warning_codes).
